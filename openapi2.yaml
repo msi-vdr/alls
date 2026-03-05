@@ -1,0 +1,114 @@
+swagger: '2.0'
+info:
+  title: API Users 2
+  x-ibm-name: test-api
+  version: 2.0.0
+  description: API untuk mengelola data user.
+host: $(catalog.host)
+basePath: /
+schemes:
+  - https
+produces:
+  - application/json
+consumes:
+  - application/json
+x-ibm-configuration:
+  gateway: datapower-api-gateway
+  type: rest
+  phase: realized
+  enforced: true
+  testable: true
+  cors:
+    enabled: true
+  assembly:
+    execute:
+      - switch:
+          version: 2.0.0
+          title: check-integer
+          case:
+            - condition: $not($contains(request.parameters.id, /^[0-9]+$/))
+              execute:
+                - set-variable:
+                    version: 2.0.0
+                    actions:
+                      - set: message.status.code
+                        value: '400'
+                        type: any
+                      - set: message.status.reason
+                        value: Bad Request
+                        type: any
+                      - set: message.body
+                        value: '{"error": "ID must be a numeric string"}'
+                        type: any
+      - invoke:
+          title: Panggil Backend
+          version: 2.0.0
+          verb: GET
+          target-url: >-
+            https://jsonplaceholder.typicode.com/users?id=$(request.parameters.id)
+          timeout: 60
+          inject-proxy-headers: true
+          chunked-uploads: true
+          persistent-connection: true
+  properties:
+    target-url:
+      value: https://jsonplaceholder.typicode.com/users
+      description: The URL of the target service
+      encoded: false
+  activity-log:
+    enabled: true
+    success-content: activity
+    error-content: payload
+paths:
+  /users/user:
+    get:
+      summary: Get user details by id
+      operationId: getUserById
+      parameters:
+        - name: id
+          in: query
+          required: true
+          type: integer
+          format: int64
+          description: Id unik dari user
+      responses:
+        '200':
+          description: Berhasil mengambil data user
+          schema:
+            type: array
+            items:
+              $ref: '#/definitions/User'
+        '401':
+          description: Unauthorized - API Key tidak valid
+        '404':
+          description: User tidak ditemukan
+securityDefinitions:
+  ApiKeyAuth:
+    type: apiKey
+    in: header
+    name: X-IBM-Client-Id
+security:
+  - ApiKeyAuth: []
+definitions:
+  User:
+    type: object
+    properties:
+      id:
+        type: integer
+        format: int64
+      name:
+        type: string
+        pattern: ^[a-zA-Z ]+$
+        maxLength: 100
+      email:
+        type: string
+        format: email
+        maxLength: 255
+      username:
+        type: string
+        maxLength: 50
+        pattern: ^[a-zA-Z0-9_]+$
+      website:
+        type: string
+        maxLength: 100
+        pattern: ^(http|https)://.*$

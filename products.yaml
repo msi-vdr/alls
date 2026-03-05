@@ -1,0 +1,100 @@
+openapi: 3.0.0
+info:
+  title: Product Management API
+  description: API untuk mengelola katalog produk, stok, dan ulasan pelanggan.
+  version: 1.0.0
+
+paths:
+  /products:
+    get:
+      summary: Mengambil daftar produk
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 30
+        - name: skip
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Berhasil mengambil data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductList'
+
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: "Essence Mascara Lash Princess"
+        price:
+          type: number
+          format: float
+          example: 9.99
+        rating:
+          type: number
+          example: 4.94
+        stock:
+          type: integer
+          example: 5
+        brand:
+          type: string
+          example: "Essence"
+        dimensions:
+          type: object
+          properties:
+            width:
+              type: number
+            height:
+              type: number
+            depth:
+              type: number
+        reviews:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        meta:
+          type: object
+          properties:
+            createdAt:
+              type: string
+              format: date-time
+            barcode:
+              type: string
+
+    Review:
+      type: object
+      properties:
+        rating:
+          type: integer
+        comment:
+          type: string
+        reviewerName:
+          type: string
+        reviewerEmail:
+          type: string
+
+    ProductList:
+      type: object
+      properties:
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        total:
+          type: integer
+        skip:
+          type: integer
+        limit:
+          type: integer
